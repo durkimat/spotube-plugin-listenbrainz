@@ -21,6 +21,10 @@ import org.spotube.brainz.basic
 import org.spotube.brainz.get
 import org.spotube.brainz.int
 import org.spotube.brainz.isMbid
+import org.spotube.brainz.literally
+import org.spotube.brainz.everyWord
+import org.spotube.brainz.Page
+import kotlinx.serialization.json.JsonElement
 import org.spotube.brainz.page
 import org.spotube.brainz.paged
 import org.spotube.brainz.single
@@ -221,21 +225,22 @@ class RealMetadataSearchAPI(
 
     override suspend fun searchTracks(query: String, pagination: PaginationStrategy?): PaginationResult<MetadataSearchResult.Track> {
         val page = pagination.page(20)
-        val res = http.mb("/recording", mapOf("query" to query, "limit" to page.limit, "offset" to page.offset))
-        val raw = res["recordings"].arr
+        val res = find("recording", "recording", query, page)
+        // Studio recordings first: the others say what they are, such as "live".
+        val raw = res["recordings"].arr.sortedBy { !it["disambiguation"].str.isNullOrBlank() }
         return paged(Mb.recordings(raw).map { MetadataSearchResult.Track(it) }, page, res["count"].int, hasMore = raw.size >= page.limit)
     }
 
     override suspend fun searchAlbums(query: String, pagination: PaginationStrategy?): PaginationResult<MetadataSearchResult.Album> {
         val page = pagination.page(20)
-        val res = http.mb("/release-group", mapOf("query" to query, "limit" to page.limit, "offset" to page.offset))
+        val res = find("release-group", "releasegroup", query, page)
         val raw = res["release-groups"].arr
         return paged(raw.map { MetadataSearchResult.Album(Mb.releaseGroup(it).basic()) }, page, res["count"].int, hasMore = raw.size >= page.limit)
     }
 
     override suspend fun searchArtists(query: String, pagination: PaginationStrategy?): PaginationResult<MetadataSearchResult.Artist> {
         val page = pagination.page(20)
-        val res = http.mb("/artist", mapOf("query" to query, "limit" to page.limit, "offset" to page.offset))
+        val res = http.mb("/artist", mapOf("query" to literally(query), "limit" to page.limit, "offset" to page.offset))
         val raw = res["artists"].arr
         val plain = raw.map { Mb.artistBasic(it) }
         // Add Wikidata images where we can; keep MusicBrainz's ranking.
@@ -255,6 +260,14 @@ class RealMetadataSearchAPI(
         val res = http.lbGet("/search/users", mapOf("search_term" to query))
         val users = res["users"].arr.mapNotNull { (it[0].str ?: it["user_name"].str) }
         return single(users.map { MetadataSearchResult.User(Lb.user(it)) })
+    }
+
+    /** Every word in the name or the artist; failing that (a typing slip, say), MusicBrainz's loose search. */
+    private suspend fun find(entity: String, field: String, query: String, page: Page): JsonElement? {
+        suspend fun ask(q: String) = http.mb("/$entity", mapOf("query" to q, "limit" to page.limit, "offset" to page.offset))
+        val strict = everyWord(query, field)?.let { ask(it) }
+        if (strict != null && (strict["count"].int ?: 0) > 0) return strict
+        return ask(literally(query))
     }
 
     private suspend fun <T> safe(block: suspend () -> List<T>): List<T> = try {

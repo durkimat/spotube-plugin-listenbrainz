@@ -171,7 +171,7 @@ class RealCoreAPI(
 
     private companion object {
         val LATEST_RELEASE_URL: String? =
-            "https://api.github.com/repos/MrNuggles/spotube6-plugin-listenbrainz/releases/latest"
+            "https://api.github.com/repos/durkimat/spotube-plugin-listenbrainz/releases/latest"
 
         val SUPPORT_TEXT = """
             # Support
@@ -205,9 +205,9 @@ class RealScrobbleAPI(
                         put("artist_name", track.artistName)
                         track.albumName?.takeIf(String::isNotBlank)?.let { put("release_name", it) }
                         putJsonObject("additional_info") {
-                            put("media_player", "Spotube")
-                            put("submission_client", "Spotube Plugin - MusicBrainz ListenBrainz")
-                            put("submission_client_version", "1.0.0")
+                            put("media_player", "SpottyFly")
+                            put("submission_client", "SpottyFly - MusicBrainz ListenBrainz")
+                            put("submission_client_version", "1.1.0")
                             put("music_service_name", track.streamingProvider)
                             track.durationMs?.takeIf { it > 0 }?.let { put("duration_ms", it) }
                             // Ids are only MBIDs when this plugin is also the metadata provider.

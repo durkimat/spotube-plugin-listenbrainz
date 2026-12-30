@@ -11,11 +11,11 @@ plugins {
 }
 
 spotubePlugin {
-    name = "Musicbrainz and Listenbrainz"
-    version = "1.0.0"
+    name = "MusicBrainz + ListenBrainz"
+    version = "1.1.0"
     apiVersion = "0.1.0"
-    description = "Musicbrainz and Listenbrainz integration for Spotube"
-    author = "Claude"
+    description = "Search MusicBrainz, and keep your listens, loved songs and mixes on ListenBrainz."
+    author = "durkimat"
     capabilities = listOf(
         PluginCapability.NETWORK_REQUESTS,
         PluginCapability.PERSISTENT_STORAGE,
@@ -28,9 +28,9 @@ spotubePlugin {
     // The WebView only shows the plugin's own login page (navigateToHTML) and never reads cookies.
     cookieDomains = emptyList()
     license = "AGPL-3.0-or-later"
-    contact = "https://github.com/MrNuggles/spotube6-plugin-listenbrainz/issues"
-    repository = "https://github.com/MrNuggles/spotube6-plugin-listenbrainz"
-    bugs = "https://github.com/MrNuggles/spotube6-plugin-listenbrainz/issues"
+    contact = ""
+    repository = "https://github.com/durkimat/spotube-plugin-listenbrainz"
+    bugs = "https://github.com/durkimat/spotube-plugin-listenbrainz/issues"
 }
 
 kotlin {

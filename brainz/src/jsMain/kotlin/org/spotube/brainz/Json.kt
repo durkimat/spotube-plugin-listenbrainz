@@ -39,5 +39,22 @@ private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 /** True for MusicBrainz identifiers (MBIDs). Ids from other metadata plugins aren't. */
 fun String?.isMbid(): Boolean = this != null && UUID.matches(this)
 
+// Not a regular expression: the plugin engine refused one for this, and a top-level value that
+// fails takes everything else in the file with it.
+private const val LUCENE_SPECIAL = "+-!(){}[]^\"~*?:\\/&|"
+
+/** MusicBrainz reads a search as a query language; this makes what was typed mean just itself. */
+fun literally(query: String): String =
+    buildString { query.forEach { if (it in LUCENE_SPECIAL) append('\\'); append(it) } }
+
+/**
+ * A query wanting every word of [query] in the [field] or the artist's name. MusicBrainz's own
+ * search ranks covers that name the artist in their title above the artist's recording.
+ */
+fun everyWord(query: String, field: String): String? = query.lowercase().split(' ')
+    .filter { word -> word.any { it.isLetterOrDigit() } }
+    .takeIf { it.isNotEmpty() }
+    ?.joinToString(" AND ") { literally(it).let { word -> "($field:$word OR artist:$word)" } }
+
 /** "https://musicbrainz.org/recording/<mbid>" -> "<mbid>" */
 fun String.lastPathSegment(): String = trimEnd('/').substringAfterLast('/')

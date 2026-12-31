@@ -66,7 +66,13 @@ class RealCoreAPI(
 
     override fun supportMarkdownText(currentVersion: SemVer): String = SUPPORT_TEXT
 
-    override suspend fun login() = coroutineScope {
+    override suspend fun login() {
+        // With a token from the app there is no page to show.
+        val token = session.takePending() ?: return loginOnPage()
+        session.save(validate(token, Session.DEFAULT_LB_URL, Session.DEFAULT_MB_URL))
+    }
+
+    private suspend fun loginOnPage() = coroutineScope {
         val submissions = Channel<String>(Channel.UNLIMITED)
         // Route 1: Spotube's postMessage bridge (when the host manages to inject it).
         val listener = launch(start = CoroutineStart.UNDISPATCHED) {
@@ -145,7 +151,10 @@ class RealCoreAPI(
         val token = message["token"].str?.takeIf(String::isNotBlank) ?: error("Token cannot be empty")
         val lbUrl = message["lbUrl"].str?.takeIf(String::isNotBlank)?.trimEnd('/') ?: Session.DEFAULT_LB_URL
         val mbUrl = message["mbUrl"].str?.takeIf(String::isNotBlank)?.trimEnd('/') ?: Session.DEFAULT_MB_URL
+        return validate(token, lbUrl, mbUrl)
+    }
 
+    private suspend fun validate(token: String, lbUrl: String, mbUrl: String): Credentials {
         val res = http.external("$lbUrl/validate-token", emptyMap(), headers = mapOf("Authorization" to "Token $token"))
         if (res["valid"].bool != true) error(res["message"].str ?: "Invalid token")
         val username = res["user_name"].str ?: error("ListenBrainz did not return a user name")
@@ -207,7 +216,7 @@ class RealScrobbleAPI(
                         putJsonObject("additional_info") {
                             put("media_player", "SpottyFly")
                             put("submission_client", "SpottyFly - MusicBrainz ListenBrainz")
-                            put("submission_client_version", "1.1.0")
+                            put("submission_client_version", "1.2.0")
                             put("music_service_name", track.streamingProvider)
                             track.durationMs?.takeIf { it > 0 }?.let { put("duration_ms", it) }
                             // Ids are only MBIDs when this plugin is also the metadata provider.

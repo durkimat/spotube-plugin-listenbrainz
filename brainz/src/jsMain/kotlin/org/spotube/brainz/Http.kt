@@ -75,6 +75,6 @@ class BrainzHttp(private val http: HttpClientAPI, private val session: Session) 
     }
 
     companion object {
-        const val USER_AGENT = "SpottyFlyBrainz/1.1.0 ( https://github.com/durkimat/spotube-plugin-listenbrainz )"
+        const val USER_AGENT = "SpottyFlyBrainz/1.2.0 ( https://github.com/durkimat/spotube-plugin-listenbrainz )"
     }
 }

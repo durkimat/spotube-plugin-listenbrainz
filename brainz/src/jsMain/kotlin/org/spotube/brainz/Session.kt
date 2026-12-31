@@ -31,6 +31,13 @@ class Session(private val storage: PersistedStorageAPI) {
         _credentials.value = runCatching { json.decodeFromString(Credentials.serializer(), stored) }.getOrNull()
     }
 
+    /** A token the app has left for [KEY], typed on its own sign-in panel. Read once. */
+    suspend fun takePending(): String? {
+        val token = storage.getString(PENDING) ?: return null
+        storage.remove(PENDING)
+        return token.trim().takeIf { it.isNotEmpty() }
+    }
+
     suspend fun save(credentials: Credentials) {
         storage.putString(KEY, json.encodeToString(Credentials.serializer(), credentials))
         _credentials.value = credentials
@@ -43,6 +50,7 @@ class Session(private val storage: PersistedStorageAPI) {
 
     companion object {
         const val KEY = "lb_creds"
+        const val PENDING = "lb_pending"
         const val DEFAULT_MB_URL = "https://musicbrainz.org/ws/2"
         const val DEFAULT_LB_URL = "https://api.listenbrainz.org/1"
     }

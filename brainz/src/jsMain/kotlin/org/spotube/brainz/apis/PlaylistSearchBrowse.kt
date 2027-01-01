@@ -1,6 +1,7 @@
 package org.spotube.brainz.apis
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -199,6 +200,9 @@ class RealMetadataPlaylistAPI(
 
 // ============================== Search ==============================
 
+private const val PICTURES_MS = 1_500L
+private const val PLAYLISTS_MS = 2_500L
+
 class RealMetadataSearchAPI(
     private val http: BrainzHttp,
     private val catalog: Catalog,
@@ -219,7 +223,8 @@ class RealMetadataSearchAPI(
             addAll(safe { searchTracks(query, first).items })
             addAll(safe { searchAlbums(query, first).items })
             addAll(safe { searchArtists(query, first).items })
-            addAll(safe { searchPlaylists(query, first).items })
+            // ListenBrainz can take ten seconds to search playlists: not worth holding the rest for.
+            addAll(safe { withTimeoutOrNull(PLAYLISTS_MS) { searchPlaylists(query, first).items }.orEmpty() })
         }
     }
 
@@ -244,7 +249,10 @@ class RealMetadataSearchAPI(
         val raw = res["artists"].arr
         val plain = raw.map { Mb.artistBasic(it) }
         // Add Wikidata images where we can; keep MusicBrainz's ranking.
-        val withImages = runCatching { catalog.listArtists(plain.map { it.id }).associateBy { it.id } }.getOrDefault(emptyMap())
+        // Pictures are not worth waiting for: retried at a busy server, they once lost the whole search.
+        val withImages = runCatching {
+            withTimeoutOrNull(PICTURES_MS) { catalog.listArtists(plain.map { it.id }).associateBy { it.id } }
+        }.getOrNull().orEmpty()
         val items = plain.map { MetadataSearchResult.Artist(withImages[it.id] ?: it) }
         return paged(items, page, res["count"].int, hasMore = raw.size >= page.limit)
     }

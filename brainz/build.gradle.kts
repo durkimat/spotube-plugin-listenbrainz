@@ -12,7 +12,7 @@ plugins {
 
 spotubePlugin {
     name = "MusicBrainz + ListenBrainz"
-    version = "1.2.0"
+    version = "1.2.1"
     apiVersion = "0.1.0"
     description = "Search MusicBrainz, and keep your listens, loved songs and mixes on ListenBrainz."
     author = "durkimat"
